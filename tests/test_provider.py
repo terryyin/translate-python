@@ -5,7 +5,12 @@ try:
 except Exception:
     import mock
 
+import pytest
+
+from translate.exceptions import TranslationError
 from translate.providers import MyMemoryProvider, MicrosoftProvider, YandexProvider
+
+from .vcr_conf import vcr
 
 
 def test_provider_mymemory_languages_attribute():
@@ -33,6 +38,13 @@ def test_provider_mymemory_make_request_with_valid_email(mock_requests):
     provider = MyMemoryProvider(to_lang='de', headers={}, email=valid_email)
     provider._make_request('test')
     assert mock_requests._mock_call_args[1]['params']['de'] == valid_email == provider.email
+
+
+@vcr.use_cassette
+def test_provider_mymemory_empty_translation_and_no_matches():
+    provider = MyMemoryProvider(to_lang='de', headers={})
+    with pytest.raises(TranslationError):
+        provider.get_translation('test')
 
 
 @mock.patch('requests.Session.post')

@@ -54,6 +54,8 @@ class MyMemoryProvider(BaseProvider):
         if translation:
             return translation
         else:
-            matches = data['matches']
-            next_best_match = next(match for match in matches)
+            matches = data.get('matches') or []
+            next_best_match = next(iter(matches), None)
+            if next_best_match is None:
+                raise TranslationError("No translation found in response")
             return next_best_match['translation']
