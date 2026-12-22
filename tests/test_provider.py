@@ -5,6 +5,9 @@ try:
 except Exception:
     import mock
 
+import pytest
+
+from translate.exceptions import TranslationError
 from translate.providers import MyMemoryProvider, MicrosoftProvider, YandexProvider
 
 
@@ -33,6 +36,25 @@ def test_provider_mymemory_make_request_with_valid_email(mock_requests):
     provider = MyMemoryProvider(to_lang='de', headers={}, email=valid_email)
     provider._make_request('test')
     assert mock_requests._mock_call_args[1]['params']['de'] == valid_email == provider.email
+
+
+@mock.patch('requests.Session.get')
+def test_provider_mymemory_empty_translation_and_no_matches(mock_requests_get):
+    class MockResponse:
+        def json(self):
+            return {
+                'responseData': {'translatedText': ''},
+                'responseStatus': 200,
+                'matches': [],
+            }
+
+        def raise_for_status(self):
+            return False
+
+    mock_requests_get.return_value = MockResponse()
+    provider = MyMemoryProvider(to_lang='de', headers={})
+    with pytest.raises(TranslationError):
+        provider.get_translation('test')
 
 
 @mock.patch('requests.Session.post')
